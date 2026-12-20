@@ -36,7 +36,7 @@ class FileProgressBar:
             speed = self.current_size / (self.current_time - self.start_time)
         except ZeroDivisionError:
             speed = float("+inf")
-        if self.total_size >= self.current_size:
+        if self.total_size > 0 and self.total_size >= self.current_size:
             fill = "█"
             portion = self.current_size / self.total_size
             filled = int(round(portion * width))
@@ -126,6 +126,7 @@ def unzip(
     """
     buff = bytearray(buffer_size)
     dst = Path(dst)
+    dst_resolved = dst.resolve()
     progress = FileProgressBar(0, f"Extracting {src}", quiet)
     with zipfile.ZipFile(src) as f_zip:
         for file in f_zip.namelist():
@@ -134,6 +135,14 @@ def unzip(
                 continue
 
             target = dst / target
+            target_resolved = target.resolve()
+            if (
+                target_resolved != dst_resolved
+                and dst_resolved not in target_resolved.parents
+            ):
+                raise ValueError(
+                    f"Archive entry {file!r} resolves outside destination {dst}"
+                )
             if not target.parent.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
 

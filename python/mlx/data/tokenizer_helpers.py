@@ -25,11 +25,13 @@ def _iterate_spm_tokens(spm_file):
             yield spm_tok.id_to_piece(i).encode("utf-8"), spm_tok.get_score(i)
 
     elif spm_file.endswith(".vocab"):
-        f = open(spm_file, "rb")
-        for line in f:
-            line = line.rstrip()
-            token, score = line.split(b"\t")
-            yield token, float(score)
+        with open(spm_file, "rb") as f:
+            for line in f:
+                line = line.rstrip(b"\r\n")
+                if not line:
+                    continue
+                token, score = line.rsplit(b"\t", 1)
+                yield token, float(score)
 
     else:
         raise ValueError(
@@ -201,17 +203,24 @@ def read_trie_from_vocab(vocab_file):
     Returns:
         :class:`mlx.data.core.CharTrie`: containing the the vocabulary from ``vocab_file``.
     """
+    should_close = False
     if isinstance(vocab_file, str):
         vocab_file = open(vocab_file, "rb")
+        should_close = True
     elif isinstance(vocab_file, Path):
         vocab_file = vocab_file.open("rb")
+        should_close = True
 
     trie = CharTrie()
-    for token in vocab_file:
-        token = token.strip()
-        if not isinstance(token, bytes):
-            token = bytes(token, "utf-8")
-        trie.insert(token)
+    try:
+        for token in vocab_file:
+            token = token.strip()
+            if not isinstance(token, bytes):
+                token = bytes(token, "utf-8")
+            trie.insert(token)
+    finally:
+        if should_close:
+            vocab_file.close()
 
     return trie
 

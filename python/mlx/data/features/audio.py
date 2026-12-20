@@ -130,6 +130,12 @@ def tri_filterbank(
 ):
     if highfreq <= 0:
         highfreq = samplingfreq // 2
+    if freqscale == FrequencyScale.LOG10 and lowfreq <= 0:
+        raise ValueError("lowfreq must be positive when using FrequencyScale.LOG10")
+    if highfreq <= lowfreq:
+        raise ValueError(
+            f"highfreq ({highfreq}) must be greater than lowfreq ({lowfreq})"
+        )
 
     minwarpfreq = hertz_to_warped_scale(lowfreq, freqscale)
     maxwarpfreq = hertz_to_warped_scale(highfreq, freqscale)
